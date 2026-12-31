@@ -1,0 +1,12 @@
+<resources>
+    <color name="page">#F6F5FB</color>
+    <color name="icon_bg">#5B3DF0</color>
+    <style name="Todi" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/page</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:colorAccent">@color/icon_bg</item>
+    </style>
+</resources>
