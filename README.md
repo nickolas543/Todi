@@ -8,7 +8,7 @@ I'm a systems engineer. I build websites, web systems and applications.
 
 This project is a party game that I made to play Todi with friends, on one phone or with everyone on their own.
 
-**Play on iPhone or in any browser:** [nickolas543.github.io/todi](https://nickolas543.github.io/todi/). In Safari, tap **Share** and then **Add to Home Screen** to install it.
+**Play on iPhone or in any browser:** [nickolas543.github.io/Todi](https://nickolas543.github.io/Todi/). In Safari, tap **Share** and then **Add to Home Screen** to install it.
 
 **Download for Android:** [latest APK](https://github.com/nickolas543/todi/releases/latest) (Android 8 or later)
 

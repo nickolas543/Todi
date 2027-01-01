@@ -9,7 +9,7 @@ declare global {
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { /* sin vibración */ } }
 
-export const WEB_URL = 'https://nickolas543.github.io/todi/'
+export const WEB_URL = 'https://nickolas543.github.io/Todi/'
 export const APK_URL = 'https://github.com/nickolas543/todi/releases/latest/download/Todi.apk'
 
 /** Dónde corre: 'app' si ya está instalada; si no, el navegador de cada equipo. */

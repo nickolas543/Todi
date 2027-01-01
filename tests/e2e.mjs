@@ -223,7 +223,7 @@ try {
     await a.locator('.choice.multi').click(); await a.getByLabel('Tu nombre').fill('Ana'); await a.btn('Crear sala').click(); await a.locator('.bigcode').waitFor({ timeout: 32000 })
     const code = (await a.locator('.chars').innerText()).replace(/\s/g, '')
     await a.evaluate(() => { navigator.share = async (d) => { window.sent = d.text } }); await a.locator('.bigcode').click()
-    assert.match(await a.evaluate(() => window.sent), new RegExp(`github.io/todi/#${code}$`)); ok('la invitación lleva el enlace con el código')
+    assert.match(await a.evaluate(() => window.sent), new RegExp(`github.io/Todi/#${code}$`)); ok('la invitación lleva el enlace con el código')
     const b = watch(await (await browser.newContext({ ...devices['Pixel 7 landscape'], locale: 'es-PE' })).newPage(), 'Luis')
     await b.goto(WEB + '#' + code); await b.getByLabel('Tu nombre').fill('Luis'); await b.waitForTimeout(400); await b.shot('46-invitado'); await b.btn('Entrar a la sala ' + code).click()
     for (const p of [a, b]) await p.waitForFunction(() => document.querySelectorAll('.people li').length === 2, null, { timeout: 32000 })

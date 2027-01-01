@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 
-const URL = 'https://nickolas543.github.io/todi/'
+const URL = 'https://nickolas543.github.io/Todi/'
 
 /** Lo que solo necesita la versión web: icono, instalación, vista previa del enlace y uso sin internet. */
 const webApp = (): Plugin => ({
