@@ -9,9 +9,57 @@ declare global {
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { /* sin vibración */ } }
 
+export const WEB_URL = 'https://nickolas543.github.io/todi/'
+export const APK_URL = 'https://github.com/nickolas543/todi/releases/latest/download/Todi.apk'
+
+/** Dónde corre: 'app' si ya está instalada; si no, el navegador de cada equipo. */
+const ua = navigator.userAgent
+export const place: 'app' | 'ios' | 'android' | 'pc' =
+  window.TodiNative || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone ? 'app'
+  : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+  : /Android/.test(ua) ? 'android' : 'pc'
+/** Navegador dentro de otra app (Instagram, Facebook…): desde ahí no se puede instalar. */
+export const embedded = place === 'ios' && (!/Safari\//.test(ua) || /FBAN|FBAV|Instagram|Line\//.test(ua))
+
+/** Código que viene en el enlace de invitación (…/todi/#ABC23). */
+export function invitedTo(length: number): string {
+  const code = location.hash.slice(1)
+  if (code.length !== length || !/^[A-Z2-9]+$/.test(code)) return ''
+  history.replaceState(null, '', location.pathname)
+  return code
+}
+
+/** Solo en la web: el teclado del iPhone tapa la página en vez de achicarla, y la pantalla se apagaría sola. */
+export function setupWeb() {
+  const vv = window.visualViewport, root = document.getElementById('root')!
+  const fit = () => {
+    const h = vv ? vv.height * vv.scale : innerHeight
+    document.documentElement.classList.toggle('low', h <= 230)
+    if (window.TodiNative) return
+    const keyboard = !!vv && vv.scale < 1.05 && innerHeight - h > 80
+    root.style.height = keyboard ? `${h}px` : ''
+    root.style.top = keyboard ? `${vv.pageTop}px` : ''
+    if (!keyboard && scrollY) scrollTo(0, 0)
+  }
+  fit()
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); addEventListener('resize', fit)
+  if (window.TodiNative) return
+
+  let lock: WakeLockSentinel | null = null
+  const awake = async () => {
+    if (document.visibilityState !== 'visible' || (lock && !lock.released)) return
+    lock = await navigator.wakeLock?.request('screen').catch(() => null) ?? null
+  }
+  document.addEventListener('visibilitychange', awake); document.addEventListener('click', awake)
+  if (import.meta.env.MODE === 'web') void navigator.serviceWorker?.register('./sw.js').catch(() => {})
+}
+
 /** Devuelve true si se abrió el menú de compartir, false si solo se copió. */
 export async function share(text: string): Promise<boolean> {
   if (window.TodiNative) { window.TodiNative.share(text); return true }
+  if (navigator.share && place !== 'pc') {
+    try { await navigator.share({ text }); return true } catch (e) { if ((e as Error).name === 'AbortError') return true }
+  }
   await navigator.clipboard?.writeText(text).catch(() => {})
   return false
 }

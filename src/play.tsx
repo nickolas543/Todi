@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { boardReady, FACES, nextEmpty, place, type Board, type Letter } from './game'
-import { BoardRow, COLOR, Die, EASE, Glass, ROLL_MS, Title } from './ui'
+import { BoardRow, COLOR, Die, EASE, Glass, Hold, ROLL_MS, Title } from './ui'
 import { buzz, calm } from './device'
 
 /** Paso 1: poner los números. Con `who`, solo se mira lo que hace otra persona. */
@@ -106,16 +106,18 @@ export function Table(p: TableProps) {
             initial={{ clipPath: `circle(0% at ${origin})` }} animate={{ clipPath: `circle(150% at ${origin})` }}
             exit={{ opacity: 0, transition: { duration: 0.22, ease: EASE } }} transition={{ duration: 0.6, ease: [0.77, 0, 0.175, 1] }}
           >
-            <motion.div className="reveal-in" initial={{ opacity: 0, y: 40, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', duration: 0.6, bounce: 0.3, delay: 0.28 }}>
-              <Glass drink={p.drinks} key={String(p.drinks)} />
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.h1 key={p.headline} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: EASE }}>{p.headline}</motion.h1>
-              </AnimatePresence>
-              <p>{p.detail}</p>
-            </motion.div>
-            <motion.div className="reveal-end" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE, delay: 0.55 }}>
-              {p.choices ?? (roll!.pending ? null : <button className="btn light" onClick={() => setStage('idle')}>Seguir</button>)}
-            </motion.div>
+            <Hold>
+              <motion.div className="reveal-in" initial={{ opacity: 0, y: 40, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', duration: 0.6, bounce: 0.3, delay: 0.28 }}>
+                <Glass drink={p.drinks} key={String(p.drinks)} />
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.h1 key={p.headline} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: EASE }}>{p.headline}</motion.h1>
+                </AnimatePresence>
+                <p>{p.detail}</p>
+              </motion.div>
+              <motion.div className="reveal-end" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE, delay: 0.55 }}>
+                {p.choices ?? (roll!.pending ? null : <button className="btn light" onClick={() => setStage('idle')}>Seguir</button>)}
+              </motion.div>
+            </Hold>
           </motion.section>
         )}
       </AnimatePresence>

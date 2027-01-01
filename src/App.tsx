@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import * as g from './game'
-import { Room, type JoinError, type Member } from './net'
+import type { JoinError, Member, Room } from './net'
 import { Bar, BoardRow, COLOR, Icon, Screen, Sheet, Title, useDemoBoard } from './ui'
 import { Numbers, Table, type Shown } from './play'
-import { buzz, myId, myName, saveName, savedRoom, saveRoom, share, useBack } from './device'
+import { APK_URL, buzz, embedded, invitedTo, myId, myName, place, saveName, savedRoom, saveRoom, share, useBack, WEB_URL } from './device'
+
+// La parte de red es la más pesada: se baja aparte para que el inicio abra rápido.
+const newRoom = async (code: string, me: g.Player) => new (await import('./net')).Room(code, me)
 
 type View = 'home' | 'solo' | 'multi' | 'room'
 
@@ -16,15 +19,17 @@ const ERRORS: Record<JoinError, string> = {
 }
 
 export function App() {
-  const [view, setView] = useState<View>('home')
+  const [invited, setInvited] = useState(() => invitedTo(g.CODE_LENGTH))
+  const [view, setView] = useState<View>(invited ? 'multi' : 'home')
+  useEffect(() => { const t = setTimeout(() => void import('./net').catch(() => {}), 1500); return () => clearTimeout(t) }, [])
   const [room, setRoom] = useState<Room | null>(null)
   const enter = (r: Room) => { setRoom(r); setView('room') }
-  const exit = () => { setRoom(null); setView('home') }
+  const exit = () => { setRoom(null); setInvited(''); setView('home') }
   return (
     <AnimatePresence mode="wait">
       {view === 'home' && <Home key="home" go={setView} enter={enter} />}
       {view === 'solo' && <Solo key="solo" exit={exit} />}
-      {view === 'multi' && <Multi key="multi" exit={exit} enter={enter} />}
+      {view === 'multi' && <Multi key="multi" invited={invited} exit={exit} enter={enter} />}
       {view === 'room' && room && <RoomView key="room" room={room} exit={exit} />}
     </AnimatePresence>
   )
@@ -34,6 +39,7 @@ const demo = (): g.Board => { const [T, O, D, I] = g.shuffle(g.FACES); return { 
 
 function Home({ go, enter }: { go: (v: View) => void; enter: (r: Room) => void }) {
   const [help, setHelp] = useState(false)
+  const [install, setInstall] = useState(false)
   const [saved, setSaved] = useState(savedRoom)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -43,10 +49,11 @@ function Home({ go, enter }: { go: (v: View) => void; enter: (r: Room) => void }
     if (!saved) return
     setBusy(true); setError('')
     const id = myId()
-    const r = new Room(saved.code, { id, name: myName() })
-    const e = saved.state.host === id ? await r.create(saved.state) : await r.join()
+    const r = await newRoom(saved.code, { id, name: myName() }).catch(() => null)
+    const e = !r ? 'offline' : saved.state.host === id ? await r.create(saved.state) : await r.join()
     setBusy(false)
-    if (!e) return enter(r)
+    if (r && !e) return enter(r)
+    if (!e) return
     setError(ERRORS[e])
     if (e === 'no-room') { saveRoom(null); setSaved(null) }
   }
@@ -58,7 +65,12 @@ function Home({ go, enter }: { go: (v: View) => void; enter: (r: Room) => void }
   }, [])
   return (
     <Screen className="home">
-      <div className="hero" aria-label="Todi"><BoardRow board={board} /></div>
+      <div className="hero" aria-label="Todi">
+        {place === 'ios' && <button className="pill get" onClick={() => setInstall(true)}><Icon name="get" size={18} />Instalar en el iPhone</button>}
+        {place === 'android' && <a className="pill get" href={APK_URL}><Icon name="get" size={18} />Descargar la app</a>}
+        <BoardRow board={board} />
+        <p className="turn">Gira el celular para jugar en grande.</p>
+      </div>
       <div className="stack">
         {saved && <button className="btn" onClick={resume} disabled={busy}>{busy ? 'Entrando…' : `Volver a la sala ${saved.code}`}</button>}
         <button className="choice solo" onClick={() => go('solo')}><b>Solo</b><span>Un celular para todos</span></button>
@@ -76,7 +88,28 @@ function Home({ go, enter }: { go: (v: View) => void; enter: (r: Room) => void }
         <p>Dos números quedan sin letra. Si sale uno de esos, nadie toma.</p>
         <button className="btn" onClick={() => setHelp(false)}>Entendido</button>
       </Sheet>
+      <Install open={install} onClose={() => setInstall(false)} />
     </Screen>
+  )
+}
+
+/** iPhone no deja instalar con un botón: hay que hacerlo desde el menú Compartir. */
+function Install({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => { try { await navigator.clipboard.writeText(WEB_URL); setCopied(true) } catch { /* sin permiso: el enlace está escrito en el paso 1 */ } }
+  return (
+    <Sheet open={open} onClose={onClose} title="Instalar en el iPhone">
+      <ol className="steps">
+        {embedded && <li><span>Abre Safari y entra a <b className="link">{WEB_URL.replace('https://', '')}</b></span></li>}
+        <li><span>Toca <b>Compartir</b> <Icon name="share" size={20} />. Si no lo ves, está dentro del botón <b>•••</b></span></li>
+        <li><span>Baja y elige <b>Agregar a inicio</b>.</span></li>
+        <li><span>Toca <b>Agregar</b>. Todi queda con su icono, como una app.</span></li>
+      </ol>
+      <div className="stack">
+        {embedded && <button className="btn" onClick={copy}>{copied ? 'Enlace copiado' : 'Copiar enlace'}</button>}
+        <button className={`btn ${embedded ? 'ghost' : ''}`} onClick={onClose}>Entendido</button>
+      </div>
+    </Sheet>
   )
 }
 
@@ -113,10 +146,10 @@ function Solo({ exit }: { exit: () => void }) {
 }
 
 /* ---------- Crear sala o unirse ---------- */
-function Multi({ exit, enter }: { exit: () => void; enter: (r: Room) => void }) {
+function Multi({ invited, exit, enter }: { invited: string; exit: () => void; enter: (r: Room) => void }) {
   const [name, setName] = useState(myName)
   const [joining, setJoining] = useState(false)
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(invited)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const back = () => { if (busy) return; if (joining) { setJoining(false); setError('') } else exit() }
@@ -125,10 +158,10 @@ function Multi({ exit, enter }: { exit: () => void; enter: (r: Room) => void }) 
 
   const start = async (join: boolean) => {
     saveName(clean); setBusy(true); setError('')
-    const r = new Room(join ? code : g.newCode(), { id: myId(), name: clean })
-    const e = join ? await r.join() : await r.create()
+    const r = await newRoom(join ? code : g.newCode(), { id: myId(), name: clean }).catch(() => null)
+    const e = !r ? 'offline' : join ? await r.join() : await r.create()
     setBusy(false)
-    if (e) { setError(ERRORS[e]); buzz([30, 40, 30]) } else enter(r)
+    if (e) { setError(ERRORS[e]); buzz([30, 40, 30]) } else if (r) enter(r)
   }
   const submit = (e: FormEvent) => { e.preventDefault(); if (!joining) (document.activeElement as HTMLElement | null)?.blur()
     if (joining && clean && code.length === g.CODE_LENGTH && !busy) void start(true) }
@@ -136,11 +169,11 @@ function Multi({ exit, enter }: { exit: () => void; enter: (r: Room) => void }) 
     <Screen>
       <Bar onBack={back} />
       <form className="form" onSubmit={submit}>
-        <Title sub={joining ? 'Pídele el código a quien creó la sala.' : 'Con esto te reconocen los demás. No hay que registrarse.'}>{joining ? 'Escribe el código' : '¿Cómo te llamas?'}</Title>
+        <Title sub={joining ? 'Pídele el código a quien creó la sala.' : invited ? `Te invitaron a la sala ${invited}.` : 'Con esto te reconocen los demás. No hay que registrarse.'}>{joining ? 'Escribe el código' : '¿Cómo te llamas?'}</Title>
         {joining ? (
-          <input key="c" className="field code" value={code} onChange={(e) => setCode(g.cleanCode(e.target.value))} placeholder="ABC23" aria-label="Código de la sala" autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+          <input key="c" className="field code" value={code} onChange={(e) => setCode(g.cleanCode(e.target.value))} placeholder="ABC23" aria-label="Código de la sala" autoFocus enterKeyHint="go" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
         ) : (
-          <input key="n" className="field" value={name} onChange={(e) => setName(e.target.value.slice(0, 14))} placeholder="Tu nombre" aria-label="Tu nombre" autoComplete="off" spellCheck={false} />
+          <input key="n" className="field" value={name} onChange={(e) => setName(e.target.value.slice(0, 14))} placeholder="Tu nombre" aria-label="Tu nombre" enterKeyHint="done" autoComplete="off" spellCheck={false} />
         )}
         <AnimatePresence>
           {error && <motion.p className="error" role="alert" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{error}</motion.p>}
@@ -148,6 +181,11 @@ function Multi({ exit, enter }: { exit: () => void; enter: (r: Room) => void }) 
         <div className="stack end">
           {joining ? (
             <button className="btn" type="submit" disabled={busy || code.length < g.CODE_LENGTH}>{busy ? 'Buscando la sala…' : 'Entrar'}</button>
+          ) : invited ? (
+            <>
+              <button className="btn" type="button" disabled={busy || !clean} onClick={() => start(true)}>{busy ? 'Entrando…' : `Entrar a la sala ${invited}`}</button>
+              <button className="btn ghost" type="button" disabled={busy} onClick={exit}>Ir al inicio</button>
+            </>
           ) : (
             <>
               <button className="btn" type="button" disabled={busy || !clean} onClick={() => start(false)}>{busy ? 'Creando la sala…' : 'Crear sala'}</button>
@@ -185,8 +223,8 @@ function RoomView({ room, exit }: { room: Room; exit: () => void }) {
     exit()
   }
   const invite = async () => {
-    const opened = await share(`Juega Todi conmigo. Código de la sala: ${room.code}`)
-    if (!opened) { setNote('Código copiado'); setTimeout(() => setNote(''), 1800) }
+    const opened = await share(`Juega Todi conmigo. Código de la sala: ${room.code}\n${WEB_URL}#${room.code}`)
+    if (!opened) { setNote('Invitación copiada'); setTimeout(() => setNote(''), 1800) }
   }
   return (
     <Screen>

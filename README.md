@@ -1,4 +1,4 @@
-# Todi: a dice drinking game for Android
+# Todi: a dice drinking game for Android and iPhone
 
 ![Game board with the letters T, O, D and I, a number under each one and a 3D die on the side](docs/board.jpg)
 
@@ -6,9 +6,11 @@
 
 I'm a systems engineer. I build websites, web systems and applications.
 
-This project is a party game for Android that I made to play Todi with friends, on one phone or with everyone on their own.
+This project is a party game that I made to play Todi with friends, on one phone or with everyone on their own.
 
-**Download:** [latest APK](https://github.com/nickolas543/todi/releases/latest) (Android 8 or later)
+**Play on iPhone or in any browser:** [nickolas543.github.io/todi](https://nickolas543.github.io/todi/). In Safari, tap **Share** and then **Add to Home Screen** to install it.
+
+**Download for Android:** [latest APK](https://github.com/nickolas543/todi/releases/latest) (Android 8 or later)
 
 ---
 
@@ -49,7 +51,8 @@ In multiplayer, "right" is the next player in the turn order and "left" is the p
 ## Features
 
 - **One phone or many:** pass a single phone around, or play with up to 12 people, each on their own.
-- **No sign-up:** a name and a room code are enough.
+- **Android and iPhone together:** both versions share the same rooms.
+- **No sign-up:** a name and a room code are enough, and an invitation link fills in the code.
 - **Same board for everyone:** numbers, turns, rolls and results appear on every phone.
 - **Animated from start to end:** the die rolls in 3D, numbers fly to their letter and the result fills the screen with the color of the letter.
 - **Handles real life:** if a phone loses the connection, that player can return to the room and the others can skip the turn. If the host leaves, another player takes over.
@@ -62,6 +65,7 @@ In multiplayer, "right" is the next player in the turn order and "left" is the p
 - **No central referee:** each change carries a version number, and every phone applies the same rule to choose the newest one, so all of them reach the same state.
 - **Survives Android:** the system cuts the connection of apps in the background. Rooms are kept on the brokers, connections are checked and rebuilt when the player comes back, and a room is restored even if Android closed the app.
 - **Fair die:** rolls come from the system's secure random generator, without bias.
+- **Installable web version:** a service worker stores the whole game, so it opens at once and one-phone mode works offline. The multiplayer code loads apart to keep the first visit light.
 - **Small app:** the APK weighs under 400 KB. It is a native Android shell in Java around a web interface bundled inside.
 
 The public brokers are free services with no uptime guarantee. To use your own, change `BROKERS` in `src/net.ts`.
@@ -71,7 +75,8 @@ The public brokers are free services with no uptime guarantee. To use your own, 
 - **Interface:** React 19, TypeScript 7, Vite 8 and Motion
 - **Multiplayer:** MQTT.js over secure WebSockets, Web Crypto API
 - **Android:** Java, Android WebView, Gradle
-- **Tests:** Node.js test runner and Playwright
+- **Web:** Service Worker, Web App Manifest, GitHub Actions and GitHub Pages
+- **Tests:** Node.js test runner and Playwright, on Chromium and WebKit
 
 ## Project structure
 
@@ -83,6 +88,7 @@ src/
   play.tsx     Number placement, board and result
   ui.tsx       Letters, die, glass and shared pieces
 android/       Native shell that packs the game into an APK
+web/           Icons, manifest and service worker of the web version
 tests/         Rules, full games and network failures
 docs/          Screenshots
 ```
@@ -100,9 +106,17 @@ npm test         # test the rules
 The end-to-end tests play full games over the internet, with three players and with blocked servers:
 
 ```bash
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run e2e
 ```
+
+To build the web version into `dist/`:
+
+```bash
+npm run web
+```
+
+Every push to `main` publishes it on GitHub Pages.
 
 To build the APK on Windows:
 

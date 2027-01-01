@@ -1,15 +1,16 @@
 {
   "name": "todi",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "build": "tsc --noEmit && vite build",
+    "web": "tsc --noEmit && vite build --mode web",
     "e2e": "node tests/e2e.mjs",
-    "apk": "npm run build && cd android && gradlew.bat assembleRelease"
+    "apk": "npm run build && cd android && .\\gradlew.bat assembleRelease"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^6.0.2",

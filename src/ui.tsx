@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { LETTERS, type Board, type Letter } from './game'
 import { calm, useBack } from './device'
 
@@ -11,6 +11,7 @@ const PATHS = {
   back: 'M15 5l-7 7 7 7',
   menu: 'M5 7h14M5 12h14M5 17h14',
   share: 'M12 15V4m0 0L8 8m4-4l4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5',
+  get: 'M12 4v11m0 0l-4-4m4 4l4-4M5 19h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   off: 'M4 4l16 16M8.5 15.5a5 5 0 017 0M5 12a10 10 0 014-2.4M19 12a10 10 0 00-6-2.9M12 19h.01',
 }
@@ -20,6 +21,14 @@ export const Icon = ({ name, size = 24 }: { name: keyof typeof PATHS; size?: num
   </svg>
 )
 
+/** Congela lo que se está yendo. Si algo animado aparece adentro durante la salida, AnimatePresence lo espera para siempre y la pantalla queda en blanco. */
+export function Hold({ children }: { children: ReactNode }) {
+  const here = useIsPresent()
+  const last = useRef(children)
+  if (here) last.current = children
+  return last.current
+}
+
 export function Screen({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <motion.main
@@ -27,7 +36,7 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
       initial={{ opacity: 0, x: 36 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -36, transition: { duration: 0.16, ease: EASE } }}
       transition={{ duration: 0.32, ease: EASE }}
     >
-      {children}
+      <Hold>{children}</Hold>
     </motion.main>
   )
 }
